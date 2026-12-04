@@ -277,6 +277,102 @@ true
     which weaker property it still satisfies; call [`is_c3`](@ref) or
     [`is_circular`](@ref) to locate the set in the hierarchy.
 
+## Explaining why a property fails
+
+The predicates above answer yes or no. The functions in this section also say
+*why* a codon set lacks a property, which helps when checking results by hand.
+
+### 1-circularity with `is_1_circular`
+
+A codon set is *1-circular* if no two of its codons are cyclic shifts of each
+other, that is, every cyclic equivalence class contains at most one codon of the
+set. Every circular codon set is 1-circular.
+
+```jldoctest is_circular_tutorial
+julia> is_1_circular([dna"AAC", dna"ACA"])
+false
+```
+
+### The edges of the expanded graph with `get_edge_types`
+
+[`get_edge_types`](@ref) returns the edges of the codon graph (E1) and the
+additional edges of the expanded graph (E2) as pairs of vertex labels. For a
+codon `N1N2N3`, the E1 edges are `N1 -> N2N3` and `N1N2 -> N3`, the E2 edges are
+`N2 -> N3N1` and `N3N1 -> N2`.
+
+```jldoctest is_circular_tutorial
+julia> e1, e2 = get_edge_types([dna"AAC", dna"ACC"]);
+
+julia> sort(collect(e1))
+4-element Vector{Tuple{String, String}}:
+ ("A", "AC")
+ ("A", "CC")
+ ("AA", "C")
+ ("AC", "C")
+
+julia> sort(collect(e2))
+4-element Vector{Tuple{String, String}}:
+ ("A", "CA")
+ ("C", "CA")
+ ("CA", "A")
+ ("CA", "C")
+```
+
+### A shortest forbidden cycle with `get_shortest_forbidden_cycle`
+
+Every edge joins a mononucleotide and a dinucleotide, so a cycle longer than 2
+in the expanded graph has length at least 4. [`get_shortest_forbidden_cycle`](@ref)
+returns a shortest such cycle as a list of vertex labels, starting at a
+mononucleotide. For the set `{AAC, ACC}` from the section above:
+
+```jldoctest is_circular_tutorial
+julia> get_shortest_forbidden_cycle([dna"AAC", dna"ACC"])
+4-element Vector{String}:
+ "A"
+ "AC"
+ "C"
+ "CA"
+```
+
+The cycle `A -> AC -> C -> CA -> A` uses the E1 edges of `AAC` and `ACC` and the
+E2 edges `C -> CA` of `ACC` and `CA -> A` of `AAC`. For a strong C3 set the
+result is empty.
+
+### A minimal obstruction with `get_minimal_obstruction`
+
+[`get_minimal_obstruction`](@ref) returns a subset that is not strong C3, while
+removing any single codon from it gives a strong C3 set. Codons are removed one
+after another, so the result is minimal, but not necessarily the smallest such
+subset. For a strong C3 set the result is empty.
+
+```jldoctest is_circular_tutorial
+julia> get_minimal_obstruction([dna"AAC", dna"ACC", dna"GGA"])
+2-element Vector{LongSequence{DNAAlphabet{4}}}:
+ AAC
+ ACC
+```
+
+### All reasons at once with `get_property_witnesses`
+
+[`get_property_witnesses`](@ref) collects a witness for every property the set
+lacks: a cycle in the codon graph (not circular), a codon read in a shifted
+frame (not comma-free), a frame shift whose codon graph has a cycle (not C3),
+two codons that are cyclic shifts of each other (not 1-circular), the codons
+whose anticodon is missing (not self-complementary), and a shortest forbidden
+cycle with a minimal obstruction (not strong C3). A field is `nothing` or empty
+if the property holds.
+
+```jldoctest is_circular_tutorial
+julia> w = get_property_witnesses([dna"AAC", dna"CCA"]);
+
+julia> w.shift_witness
+(shift = 1, codon_set = ["ACA", "CAC"], cycle = ["A", "CA", "C", "AC"])
+```
+
+`{AAC, CCA}` is circular, but shifting every codon one position to the left
+gives `{ACA, CAC}`, whose codon graph contains the cycle
+`A -> CA -> C -> AC -> A`. So `{AAC, CCA}` is not C3.
+
 ## Plotting graphs
 
 The codon graph behind every predicate in the previous sections can be drawn.
@@ -346,6 +442,33 @@ axis title. Set it when constructing the graph:
 cgd_titled = CodonGraphData([dna"CAA", dna"GTC"]; graph_title = "X = {CAA, GTC}")
 plot_codon_graph(cgd_titled)
 ```
+
+### Fixed positions, edge types and a highlighted cycle
+
+Further keyword arguments help to compare graphs and to show why a codon set is
+not strong C3:
+
+  - `layout = :circle` – all 20 possible vertices get a fixed place on a circle,
+    so a vertex is at the same position for every codon set.
+  - `edge_types = get_edge_types(codon_set)` – E1 edges in blue, edges that are
+    only E2 in orange, mononucleotides and dinucleotides in different colours.
+    `show_e1 = false` or `show_e2 = false` hides one kind of edge.
+  - `highlight` – the vertex labels of a cycle, for example from
+    [`get_shortest_forbidden_cycle`](@ref), drawn in red.
+  - `show_unused = true` – with `layout = :circle`, the vertices that do not
+    occur in the graph are drawn as dashed circles.
+  - `background` – for example `:transparent` for a page with a dark theme.
+
+```@example plotting
+codon_set_4 = [dna"ACA", dna"TGT", dna"AGA", dna"TCT"]
+cgd_expanded = CodonGraphData(codon_set_4)
+_expand_graph!(cgd_expanded)
+plot_codon_graph(cgd_expanded; layout = :circle, edge_types = get_edge_types(codon_set_4),
+                 highlight = get_shortest_forbidden_cycle(codon_set_4), show_unused = true)
+```
+
+Without these keyword arguments, `plot_codon_graph` draws the same picture as
+before.
 
 ### Plotting several graphs side by side
 
