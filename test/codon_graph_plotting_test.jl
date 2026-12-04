@@ -23,6 +23,29 @@ using Test
     end
 
 
+    @testset "fixed layout, edge types and highlighted cycle" begin
+        codon_set = LongDNA{4}.(["ACA", "TGT", "AGA", "TCT"])
+        cgd = CodonGraphData(codon_set)
+        _expand_graph!(cgd)
+        edge_types = get_edge_types(codon_set)
+        cycle = get_shortest_forbidden_cycle(codon_set)
+        @test isa(plot_codon_graph(cgd; layout = :circle, edge_types = edge_types, highlight = cycle), Figure)
+        @test isa(plot_codon_graph(cgd; edge_types = edge_types, show_e1 = false), Figure)
+        @test isa(plot_codon_graph(cgd; layout = :circle), Figure)
+        @test isa(plot_codon_graph(cgd; edge_types = edge_types, background = :transparent), Figure)
+        @test isa(
+            plot_codon_graph(cgd; layout = :circle, edge_types = edge_types, show_unused = true),
+            Figure,
+        )
+    end
+
+
+    @testset "unknown layout" begin
+        cgd = CodonGraphData(LongDNA{4}.(["ATG", "CAT"]))
+        @test_throws ArgumentError plot_codon_graph(cgd; layout = :tree)
+    end
+
+
     @testset "sets graph title on axis" begin
         graph_title = "My Test Graph"
         codon_set = LongDNA{4}.(["GAC", "TTA"])

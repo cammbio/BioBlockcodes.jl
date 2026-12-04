@@ -4,6 +4,7 @@ test_file_list = [
     "codon_utilities_test.jl",
     "input_output_utilities_test.jl",
     "strong_c3_test.jl",
+    "strong_c3_explanation_test.jl",
     "types_test.jl",
     "validation_test.jl",
 ]

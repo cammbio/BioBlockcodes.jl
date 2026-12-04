@@ -85,6 +85,7 @@ include("CodonUtilities.jl") # needs Types.jl
 include("CodonGraphAnalysis.jl") # needs Types.jl, CodonUtilities.jl and CodonGraphBuilder.jl
 include("CycleAnalysis.jl") # needs Types.jl
 include("StrongC3.jl") # needs Types.jl, CodonUtilities.jl and CodonGraphAnalysis.jl
+include("StrongC3Explanation.jl") # needs Types.jl, CodonUtilities.jl, CodonGraphAnalysis.jl and StrongC3.jl
 
 # ------------------------------------------------ EXT --------------------------------------------------
 # Functions used in the extension:
@@ -127,5 +128,11 @@ export
     codon_set_to_str,
     # StrongC3.jl
     calc_strong_c3_comb_by_size,
+    # StrongC3Explanation.jl
+    get_edge_types,
+    get_minimal_obstruction,
+    get_property_witnesses,
+    get_shortest_forbidden_cycle,
+    is_1_circular,
     _expand_graph!
 end
